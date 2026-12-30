@@ -1,20 +1,30 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Numisma</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600&display=swap" rel="stylesheet"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#14171b">
 <style>
-:root{color-scheme:dark;--samt:#10231f;--fach:#173029;--kante:#2c4a40;--messing:#c9a45c;--text:#efe9da;--leise:#9db0a7}
-*{box-sizing:border-box}body{margin:0;background:var(--samt);color:var(--text);font:15px/1.5 "Instrument Sans",sans-serif;font-variant-numeric:tabular-nums}
-h1,h2{font-family:Fraunces,serif;font-weight:500;margin:0}
-input,select,button,textarea{font:inherit;color:inherit;background:var(--fach);border:1px solid var(--kante);border-radius:6px;padding:8px 12px;max-width:100%}
-button{cursor:pointer}button.an{background:var(--messing);color:var(--samt);border-color:var(--messing)}
-header,main{max-width:1100px;margin:auto;padding:16px}.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--kante);border:1px solid var(--kante)}
-.m{background:var(--samt);padding:16px 10px;text-align:center;cursor:pointer}
-.rund{width:110px;height:110px;border-radius:50%;object-fit:contain;background:var(--fach);box-shadow:inset 0 3px 8px #0008,0 0 0 1px var(--messing)}
-small{display:block;color:var(--leise)}dialog{background:var(--samt);color:var(--text);border:1px solid var(--messing);border-radius:10px;width:min(820px,96vw);padding:24px}h3{font:500 18px Fraunces,serif;color:var(--messing);border-top:1px solid var(--kante);padding-top:12px}p{white-space:pre-line}
-.paar{display:flex;gap:16px;justify-content:center}figure{margin:12px 0;flex:1;max-width:280px;text-align:center}figure img{width:100%;aspect-ratio:1;object-fit:contain}figcaption{color:var(--leise);font-size:12px}.spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 32px}dl{align-content:start}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}dt{color:var(--leise)}dd{margin:0}
-label{display:grid;color:var(--leise)}
+:root{color-scheme:dark;--samt:#14171b;--fach:#1d2228;--kante:#2d343d;--messing:#8fc2f0;--text:#e9eef3;--leise:#929eab}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--samt);color:var(--text);font:14px/1.5 "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;margin:0}h1{font-size:17px;color:var(--leise)}h2{font-size:28px;line-height:1.2}h3{font-size:16px;border-top:1px solid var(--kante);padding-top:14px;margin-top:18px}
+input,select,button,textarea{font:inherit;color:inherit;background:var(--fach);border:1px solid var(--kante);border-radius:4px;padding:9px 12px;max-width:100%}
+button{cursor:pointer}button.an{background:var(--messing);color:var(--samt);border-color:var(--messing)}:focus-visible{outline:2px solid var(--messing)}
+header,main{max-width:1100px;margin:auto;padding:14px}main{padding-bottom:90px}
+#summe{display:block;font:600 34px "IBM Plex Sans Condensed",sans-serif;margin:4px 0 10px}
+#gl button{display:flex;gap:10px;align-items:center}
+.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+#S>.zeile{flex-wrap:nowrap;overflow-x:auto}#S>.zeile>*{flex:none}
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:2;margin:0;gap:0;flex-wrap:nowrap;background:var(--fach);border-top:1px solid var(--kante);padding-bottom:env(safe-area-inset-bottom)}
+#nav button{flex:1;border:0;border-radius:0;padding:14px 0;font-size:12px;background:none;color:var(--leise)}#nav button:active,#nav button.akt{color:var(--messing);box-shadow:inset 0 2px var(--messing)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;background:var(--kante);border:1px solid var(--kante)}
+.m{background:var(--samt);padding:14px 10px;cursor:pointer}
+.rund{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 6px 8px #0009)}
+small{display:block;color:var(--leise)}.preis{display:block;font-weight:600;font-size:17px;margin-top:4px}
+dialog{background:var(--samt);color:var(--text);border:1px solid var(--kante);border-radius:8px;width:min(820px,96vw);padding:18px}dialog::backdrop{background:#000b}
+.paar{display:flex;gap:14px;justify-content:center}figure{margin:12px 0;flex:1;max-width:280px;text-align:center}figure img{width:100%;aspect-ratio:1;object-fit:contain}figcaption{color:var(--leise);font-size:12px}
+.spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 32px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-content:start}dt,dd{margin:0;padding:6px 0;border-bottom:1px solid var(--kante)}dt{color:var(--leise)}
+p{white-space:pre-line}label{display:grid;color:var(--leise)}svg{width:100%;height:180px;border-bottom:1px solid var(--kante)}
 </style></head><body>
-<header><h1>Numisma</h1><div class="zeile" id="nav" hidden><button id="nS">Meine Münzen</button><button id="n2">2 € Münzen</button><button id="nW">Wunschliste</button><button id="nK">Adventskalender</button><button id="nE">Übersicht</button><button id="nN">Münze hinzufügen</button><button id="exp">Export</button><span id="summe"></span></div><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
+<header><h1>Numisma</h1><div class="zeile" id="nav" hidden><button id="nS">Münzen</button><button id="n2">2 €</button><button id="nW">Wunsch</button><button id="nK">Kalender</button><button id="nE">Werte</button><button id="nN">+ Neu</button><button id="exp">Export</button></div><span id="summe"></span><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
 <main>
 <form id="login" class="zeile"><input id="mail" type="email" placeholder="E-Mail" required><input id="pw" type="password" placeholder="Passwort" required><button>Anmelden</button></form>
 <section id="S" hidden><div class="zeile"><input id="q" type="search" placeholder="Sammlung durchsuchen"><select id="land"></select><select id="typ"></select><select id="wae"></select><select id="mat"></select>
@@ -34,7 +44,8 @@ const api=async pfad=>ok(await db.functions.invoke('numista',{body:{pfad}}));
 onunhandledrejection=e=>alert(e.reason.message||e.reason);
 const zeig=id=>['S','N','W','K','E'].forEach(i=>$(i).hidden=i!=id);
 async function start(){$('login').hidden=true;$('nav').hidden=false;$('gbox').hidden=false;zeig('S');await laden()}
-async function laden(){alle=ok(await db.from('stuecke').select('*').order('erstellt').range(0,4999));
+async function merke(){if(!alle.length)return;const v=await hole('verlauf',{});v[new Date().toISOString().slice(0,10)]=alle.reduce((n,x)=>n+Number(x.wert||0),0);await setze('verlauf',v)}
+async function laden(){alle=ok(await db.from('stuecke').select('*').order('erstellt').range(0,4999));merke().catch(()=>{});
  for(const [id,k,n] of [['land','land','Alle Länder'],['typ','typ','Alle Typen'],['wae','waehrung','Alle Währungen'],['mat','material','Alle Materialien']]){
   const alt=$(id).value;$(id).innerHTML=`<option value="">${n}</option>`+[...new Set(alle.map(x=>x.data[k]).filter(Boolean))].sort().map(v=>`<option>${h(v)}</option>`).join('');$(id).value=alt}
  zeichne()}
@@ -43,8 +54,8 @@ function zeichne(){
  const l=alle.filter(x=>(!zwei||x.data.nenn==2&&/euro/i.test(x.data.waehrung))&&JSON.stringify(x).toLowerCase().includes(q)&&[['land','land'],['typ','typ'],['wae','waehrung'],['mat','material']].every(([i,k])=>!$(i).value||x.data[k]==$(i).value)&&(!$('fav').className||x.fav)&&(!$('silber').className||/silver/i.test(x.data.material)))
  .sort((a,b)=>{const c=s=='nenn'?String(a.data.waehrung).localeCompare(b.data.waehrung):0;if(c)return c;const A=v(a),B=v(b);if(A==null)return 1;if(B==null)return -1;return(typeof A=='string'?A.localeCompare(B,'de'):A-B)*(auf?1:-1)});
  const g=Object.values(Object.groupBy(l,x=>x.data.nid+'/'+x.jahr+'/'+x.zeichen));
- $('summe').textContent=`${alle.length} Stück, ca. ${eur(alle.reduce((n,x)=>n+Number(x.wert||0),0))}`;
- $('liste').innerHTML=g.map(([x,...r])=>`<div class="m" data-id="${x.id}"><img class="rund" loading="lazy" src="${h(x.data.vorn)}" alt=""><div>${x.fav?'★ ':''}${h(x.data.titel)}</div><small>${h(x.data.land)}, ${x.jahr||'Jahr unbekannt'}</small><small>${eur(x.wert)}${r.length?' · ×'+(r.length+1):''}</small></div>`).join('')||'<div class="m">Keine Münzen gefunden. Füge eine hinzu oder ändere die Filter.</div>'}
+ $('summe').innerHTML=`${eur(alle.reduce((n,x)=>n+Number(x.wert||0),0))}<small style="font-size:13px">${alle.length} Münzen, geschätzt</small>`;
+ $('liste').innerHTML=g.map(([x,...r])=>`<div class="m" data-id="${x.id}"><img class="rund" loading="lazy" src="${h(x.data.vorn)}" alt=""><div>${x.fav?'★ ':''}${h(x.data.titel)}</div><small>${h(x.data.land)}, ${x.jahr||'Jahr unbekannt'}</small><small>${h(x.data.material?.split(/[ (]/)[0])} ${x.data.gewicht?x.data.gewicht+' g':''} ${x.data.d?x.data.d+' mm':''}</small><span class="preis">${eur(x.wert)}${r.length?' ×'+(r.length+1):''}</span></div>`).join('')||'<div class="m">Keine Münzen gefunden. Füge eine hinzu oder ändere die Filter.</div>'}
 $('liste').onclick=e=>{const m=e.target.closest('[data-id]');if(m)detail(alle.find(x=>x.id==m.dataset.id))};
 const felder=x=>`<div class="zeile">${Object.entries(GRADE).map(([k,n])=>`<label><span><input type="radio" name="erhaltung" value="${k}" ${(x.erhaltung||'vf')==k?'checked':''}> ${n}</span></label>`).join('')}</div>
 <div class="zeile"><label>Kaufpreis € (leer = unbekannt)<input name="kaufpreis" type="number" step="0.01" value="${x.kaufpreis??''}"></label><label>Kaufdatum<input name="kaufdatum" type="date" value="${x.kaufdatum??''}"></label><label>Kapselnummer<input name="kapsel" value="${h(x.kapsel)}"></label><label>Schätzwert €<input name="wert" type="number" step="0.01" value="${x.wert??''}"></label></div><label>Notiz<textarea name="notiz">${h(x.notiz)}</textarea></label>`;
@@ -120,11 +131,13 @@ async function kalender(){zeig('K');const k=await hole('kalender',{});k[jahr]??=
   $('dlg').showModal();$('tzu').onclick=()=>$('dlg').close();
   $('tok').onclick=async()=>{k[jahr][t]=$('wahl').value;await setze('kalender',k);$('dlg').close();kalender()}}}
 let allesZeigen=false,ab=true;
-function uebersicht(){zeig('E');const summe=f=>alle.reduce((n,x)=>n+Number(x[f]||0),0),z={};alle.forEach(x=>z[x.data.land]=(z[x.data.land]||0)+1);
+async function uebersicht(){zeig('E');const summe=f=>alle.reduce((n,x)=>n+Number(x[f]||0),0),z={};alle.forEach(x=>z[x.data.land]=(z[x.data.land]||0)+1);
  const l=Object.entries(z).sort((a,b)=>b[1]-a[1]),farbe=i=>`hsl(${i*47%360} 45% 55%)`;let p=0;
  const kreis=l.map(([,n],i)=>`${farbe(i)} ${p}% ${p+=n/alle.length*100}%`).join();
  const top=[...alle].sort((a,b)=>b.wert-a.wert).slice(0,allesZeigen?undefined:10);if(!ab)top.reverse();
- $('E').innerHTML=`<h2>${eur(summe('wert'))}</h2><small>Gesamtwert, ausgegeben ${eur(summe('kaufpreis'))}</small><h3>Länder</h3><div class="zeile"><div style="width:180px;height:180px;border-radius:50%;background:conic-gradient(${kreis})"></div><div>${l.map(([n,a],i)=>`<div><span style="color:${farbe(i)}">●</span> ${h(n)}: ${a}</div>`).join('')}</div></div><h3>Wertvollste Münzen</h3><div class="zeile"><button id="az">${allesZeigen?'Top 10':'Alle anzeigen'}</button><button id="ar">${ab?'Absteigend':'Aufsteigend'}</button></div>${top.map(x=>`<p>${h(x.data.land)}: ${h(x.data.titel)}, ${eur(x.wert)}</p>`).join('')}`;
+ const v=Object.entries(await hole('verlauf',{})).sort(),w=v.map(e=>e[1]),lo=Math.min(...w),hi=Math.max(...w),y=n=>hi==lo?50:92-(n-lo)/(hi-lo)*84,X=i=>i/Math.max(1,v.length-1)*300;
+ const graph=v.length>1?`<svg viewBox="0 0 300 100" preserveAspectRatio="none"><path fill="none" stroke="#8fc2f0" stroke-width="2" vector-effect="non-scaling-stroke" d="M0 ${y(w[0])}${w.slice(1).map((n,i)=>`H${X(i+1)}V${y(n)}`).join('')}"/></svg><small>${v[0][0]} bis ${v.at(-1)[0]}, Tief ${eur(lo)}, Hoch ${eur(hi)}</small>`:'<small>Der Graph erscheint ab dem zweiten Tag, an dem du die App öffnest.</small>';
+ $('E').innerHTML=`<h2>${eur(summe('wert'))}</h2><small>Gesamtwert, ausgegeben ${eur(summe('kaufpreis'))}</small>${graph}<h3>Länder</h3><div class="zeile"><div style="width:180px;height:180px;border-radius:50%;background:conic-gradient(${kreis})"></div><div>${l.map(([n,a],i)=>`<div><span style="color:${farbe(i)}">●</span> ${h(n)}: ${a}</div>`).join('')}</div></div><h3>Wertvollste Münzen</h3><div class="zeile"><button id="az">${allesZeigen?'Top 10':'Alle anzeigen'}</button><button id="ar">${ab?'Absteigend':'Aufsteigend'}</button></div>${top.map(x=>`<p>${h(x.data.land)}: ${h(x.data.titel)}, ${eur(x.wert)}</p>`).join('')}`;
  $('az').onclick=()=>{allesZeigen=!allesZeigen;uebersicht()};$('ar').onclick=()=>{ab=!ab;uebersicht()}}
 const letzte=()=>{try{return JSON.parse(localStorage.getItem('suchen'))||[]}catch{return[]}};
 $('g').onfocus=$('g').oninput=()=>{const q=$('g').value.toLowerCase().split(' ').filter(Boolean);
@@ -133,5 +146,6 @@ $('gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset
  try{localStorage.setItem('suchen',JSON.stringify([...new Set([$('g').value,...letzte()])].slice(0,5)))}catch{}
  $('gl').innerHTML='';detail(alle.find(x=>x.id==b.dataset.id))};
 $('n2').onclick=()=>{zwei=true;zeichne();zeig('S')};$('nW').onclick=wunsch;$('nK').onclick=kalender;$('nE').onclick=uebersicht;
+$('nav').addEventListener('click',e=>{if(e.target.id!='exp')for(const b of $('nav').children)b.classList.toggle('akt',b==e.target)});$('nS').classList.add('akt');
 db.auth.getSession().then(r=>r.data.session&&start());
 </script></body></html>
