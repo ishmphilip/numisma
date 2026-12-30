@@ -1,0 +1,90 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Numisma</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--samt:#10231f;--fach:#173029;--kante:#2c4a40;--messing:#c9a45c;--text:#efe9da;--leise:#9db0a7}
+*{box-sizing:border-box}body{margin:0;background:var(--samt);color:var(--text);font:15px/1.5 "Instrument Sans",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2{font-family:Fraunces,serif;font-weight:500;margin:0}
+input,select,button,textarea{font:inherit;color:inherit;background:var(--fach);border:1px solid var(--kante);border-radius:6px;padding:8px 12px;max-width:100%}
+button{cursor:pointer}button.an{background:var(--messing);color:var(--samt);border-color:var(--messing)}
+header,main{max-width:1100px;margin:auto;padding:16px}.zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:1px;background:var(--kante);border:1px solid var(--kante)}
+.m{background:var(--samt);padding:16px 10px;text-align:center;cursor:pointer}
+.rund{width:110px;height:110px;border-radius:50%;object-fit:contain;background:var(--fach);box-shadow:inset 0 3px 8px #0008,0 0 0 1px var(--messing)}
+small{display:block;color:var(--leise)}dialog{background:var(--samt);color:var(--text);border:1px solid var(--messing);border-radius:10px;width:min(640px,94vw)}
+dialog img{width:48%;object-fit:contain}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px}dt{color:var(--leise)}dd{margin:0}
+label{display:grid;color:var(--leise)}
+</style></head><body>
+<header><h1>Numisma</h1><div class="zeile" id="nav" hidden><button id="nS">Meine Münzen</button><button id="nN">Münze hinzufügen</button><button id="exp">Export</button><span id="summe"></span></div></header>
+<main>
+<form id="login" class="zeile"><input id="mail" type="email" placeholder="E-Mail" required><input id="pw" type="password" placeholder="Passwort" required><button>Anmelden</button></form>
+<section id="S" hidden><div class="zeile"><input id="q" type="search" placeholder="Sammlung durchsuchen"><select id="land"></select><select id="typ"></select><select id="wae"></select><select id="mat"></select>
+<select id="sort"><option value="land">Land</option><option value="titel">Name</option><option value="jahr">Jahr</option><option value="nenn">Nennwert</option><option value="wert">Schätzwert</option><option value="gewicht">Gewicht</option><option value="d">Durchmesser</option></select>
+<button id="richt">Aufsteigend</button><button id="fav">★ Favoriten</button><button id="silber">Silber</button></div><div id="liste" class="grid"></div></section>
+<section id="N" hidden><form id="such" class="zeile"><input id="nq" placeholder="Englisch, z. B. Egypt 1 pound" required><button>Bei Numista suchen</button></form><div id="treffer" class="grid"></div></section>
+</main><dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const db=supabase.createClient('https://tdkgbwermhrfackzxjyg.supabase.co','sb_publishable_K7ftF95nPBJlgjabwAo01g_5H3MiBw0');
+const $=i=>document.getElementById(i),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const GRADE={g:'G',vg:'SGE',f:'S',vf:'SS',xf:'VZ',au:'vz/st',unc:'ST'};
+const eur=v=>v==null?'–':Number(v).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
+let alle=[],auf=true;
+const ok=r=>{if(r.error)throw r.error;return r.data};
+const api=async pfad=>ok(await db.functions.invoke('numista',{body:{pfad}}));
+onunhandledrejection=e=>alert(e.reason.message||e.reason);
+const zeig=id=>{$('S').hidden=id!='S';$('N').hidden=id!='N'};
+async function start(){$('login').hidden=true;$('nav').hidden=false;zeig('S');await laden()}
+async function laden(){alle=ok(await db.from('stuecke').select('*').order('erstellt').range(0,4999));
+ for(const [id,k,n] of [['land','land','Alle Länder'],['typ','typ','Alle Typen'],['wae','waehrung','Alle Währungen'],['mat','material','Alle Materialien']]){
+  const alt=$(id).value;$(id).innerHTML=`<option value="">${n}</option>`+[...new Set(alle.map(x=>x.data[k]).filter(Boolean))].sort().map(v=>`<option>${h(v)}</option>`).join('');$(id).value=alt}
+ zeichne()}
+function zeichne(){
+ const q=$('q').value.toLowerCase(),s=$('sort').value,v=x=>x[s]??x.data[s];
+ const l=alle.filter(x=>JSON.stringify(x).toLowerCase().includes(q)&&[['land','land'],['typ','typ'],['wae','waehrung'],['mat','material']].every(([i,k])=>!$(i).value||x.data[k]==$(i).value)&&(!$('fav').className||x.fav)&&(!$('silber').className||/silver/i.test(x.data.material)))
+ .sort((a,b)=>{const c=s=='nenn'?String(a.data.waehrung).localeCompare(b.data.waehrung):0;if(c)return c;const A=v(a),B=v(b);if(A==null)return 1;if(B==null)return -1;return(typeof A=='string'?A.localeCompare(B,'de'):A-B)*(auf?1:-1)});
+ const g=Object.values(Object.groupBy(l,x=>x.data.nid+'/'+x.jahr+'/'+x.zeichen));
+ $('summe').textContent=`${alle.length} Stück, ca. ${eur(alle.reduce((n,x)=>n+Number(x.wert||0),0))}`;
+ $('liste').innerHTML=g.map(([x,...r])=>`<div class="m" data-id="${x.id}"><img class="rund" loading="lazy" src="${h(x.data.vorn)}" alt=""><div>${x.fav?'★ ':''}${h(x.data.titel)}</div><small>${h(x.data.land)}, ${x.jahr||'Jahr unbekannt'}</small><small>${eur(x.wert)}${r.length?' · ×'+(r.length+1):''}</small></div>`).join('')||'<div class="m">Keine Münzen gefunden. Füge eine hinzu oder ändere die Filter.</div>'}
+$('liste').onclick=e=>{const m=e.target.closest('[data-id]');if(m)detail(alle.find(x=>x.id==m.dataset.id))};
+const felder=x=>`<div class="zeile">${Object.entries(GRADE).map(([k,n])=>`<label><span><input type="radio" name="erhaltung" value="${k}" ${(x.erhaltung||'vf')==k?'checked':''}> ${n}</span></label>`).join('')}</div>
+<div class="zeile"><label>Kaufpreis € (leer = unbekannt)<input name="kaufpreis" type="number" step="0.01" value="${x.kaufpreis??''}"></label><label>Kaufdatum<input name="kaufdatum" type="date" value="${x.kaufdatum??''}"></label><label>Kapselnummer<input name="kapsel" value="${h(x.kapsel)}"></label><label>Schätzwert €<input name="wert" type="number" step="0.01" value="${x.wert??''}"></label></div><label>Notiz<textarea name="notiz">${h(x.notiz)}</textarea></label>`;
+const lies=f=>Object.fromEntries(['erhaltung','kaufpreis','kaufdatum','kapsel','wert','notiz'].map(k=>[k,f.elements[k].value||null]));
+async function detail(x){
+ const d=x.data,gleiche=alle.filter(y=>y.data.nid==d.nid&&y.jahr==x.jahr&&y.zeichen==x.zeichen);
+ const eigene=x.fotos.length?ok(await db.storage.from('fotos').createSignedUrls(x.fotos,3600)):[];
+ $('dlg').innerHTML=`<h2>${h(d.titel)}</h2><p><img src="${h(d.vorn)}" alt="Vorderseite"> <img src="${h(d.hinten)}" alt="Rückseite"></p><p>${eigene.map(f=>`<img src="${h(f.signedUrl)}" alt="Eigenes Foto">`).join(' ')}</p>
+ <dl>${[['Land',d.land],['Jahr',x.jahr||'unbekannt'],['Münzzeichen',x.zeichen],['Typ',d.typ],['Nennwert',d.nennwert],['Währung',d.waehrung],['Material',d.material],['Gewicht',d.gewicht&&d.gewicht+' g'],['Durchmesser',d.d&&d.d+' mm'],['Anlass',d.anlass],['Anzahl',gleiche.length],['Schätzwert',eur(x.wert)+(x.ungenau?' (ungenau)':'')],['Numista','N# '+d.nid]].map(([a,b])=>`<dt>${a}</dt><dd>${h(b||'–')}</dd>`).join('')}</dl>
+ ${gleiche.length>1?'<div class="zeile">Stück: '+gleiche.map((y,i)=>`<button type="button" data-s="${y.id}" class="${y.id==x.id?'an':''}">${i+1}</button>`).join('')+'</div>':''}
+ <form id="ed">${felder(x)}<label>Eigene Fotos hinzufügen<input type="file" id="foto" accept="image/*" multiple></label><div class="zeile"><button class="an">Speichern</button><button type="button" id="st">${x.fav?'★ Favorit':'☆ Favorit'}</button><button type="button" id="dup">+ Doppelte</button><button type="button" id="del">Löschen</button><button type="button" id="zu">Schließen</button></div></form>`;
+ if(!$('dlg').open)$('dlg').showModal();
+ const fertig=async()=>{$('dlg').close();await laden()},tab=()=>db.from('stuecke');
+ $('dlg').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>detail(alle.find(y=>y.id==b.dataset.s)));
+ $('zu').onclick=()=>$('dlg').close();
+ $('st').onclick=async()=>{ok(await tab().update({fav:!x.fav}).eq('id',x.id));await fertig()};
+ $('dup').onclick=async()=>{const{id,erstellt,fotos,...n}=x;ok(await tab().insert(n));await fertig()};
+ $('del').onclick=async()=>{if(!confirm('Dieses Stück löschen?'))return;ok(await tab().delete().eq('id',x.id));if(x.fotos.length)await db.storage.from('fotos').remove(x.fotos);await fertig()};
+ $('ed').onsubmit=async e=>{e.preventDefault();const n=lies(e.target),uid=(await db.auth.getUser()).data.user.id;n.fotos=[...x.fotos];
+  for(const f of $('foto').files){const b=await createImageBitmap(f),c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+   const p=uid+'/'+crypto.randomUUID()+'.jpg';ok(await db.storage.from('fotos').upload(p,await new Promise(r=>c.toBlob(r,'image/jpeg',.8))));n.fotos.push(p)}
+  if(Number(n.wert)!=Number(x.wert))n.ungenau=false;ok(await tab().update(n).eq('id',x.id));await fertig()}}
+$('such').onsubmit=async e=>{e.preventDefault();$('treffer').textContent='Suche läuft …';
+ const r=await api('types?category=coin&lang=en&count=24&q='+encodeURIComponent($('nq').value));
+ $('treffer').innerHTML=r.types.map(t=>`<div class="m" data-n="${t.id}"><img class="rund" src="${h(t.obverse_thumbnail)}" alt=""><div>${h(t.title)}</div><small>${h(t.issuer?.name)}, ${t.min_year??'?'}–${t.max_year??'?'}</small></div>`).join('')||'Nichts gefunden. Versuche Land und Nennwert auf Englisch.'};
+$('treffer').onclick=async e=>{const m=e.target.closest('[data-n]');if(!m)return;const id=m.dataset.n;
+ const [t,iss]=await Promise.all([api(`types/${id}?lang=en`),api(`types/${id}/issues?lang=en`)]);
+ const d={nid:t.id,titel:t.title,land:t.issuer?.name,typ:t.type,nennwert:t.value?.text,nenn:t.value?.numeric_value,waehrung:t.value?.currency?.name,material:t.composition?.text,gewicht:t.weight,d:t.size,anlass:t.commemorated_topic,vorn:t.obverse?.picture,hinten:t.reverse?.picture};
+ $('dlg').innerHTML=`<h2>${h(d.titel)}</h2><p><img src="${h(d.vorn)}" alt="Vorderseite"> <img src="${h(d.hinten)}" alt="Rückseite"></p><form id="neu"><label>Jahr und Münzzeichen<select id="iss"><option value="">Jahr unbekannt</option>${iss.map((i,n)=>`<option value="${n}">${h([i.gregorian_year||i.year,i.mint_letter,i.comment].filter(Boolean).join(' '))}</option>`).join('')}</select></label>${felder({})}<small>Schätzwert leer lassen, dann holt ihn die App von Numista.</small><div class="zeile"><button class="an">Zur Sammlung</button><button type="button" id="zu">Abbrechen</button></div></form>`;
+ $('dlg').showModal();$('zu').onclick=()=>$('dlg').close();
+ $('neu').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;
+  const i=iss[$('iss').value===''?-1:$('iss').value],n={...lies(ev.target),data:d,jahr:i?.gregorian_year||i?.year||null,zeichen:i?.mint_letter||null,ungenau:false};
+  if(!n.wert){const w=[];for(const j of i?[i]:iss.slice(0,5)){const p=await api(`types/${id}/issues/${j.id}/prices?currency=EUR`).catch(()=>null);const f=p?.prices?.find(y=>y.grade==n.erhaltung);if(f)w.push(f.price)}
+   if(w.length){n.wert=Math.min(...w);n.ungenau=!i}}
+  ok(await db.from('stuecke').insert(n));$('dlg').close();await laden();zeig('S')}};
+$('login').onsubmit=async e=>{e.preventDefault();ok(await db.auth.signInWithPassword({email:$('mail').value,password:$('pw').value}));await start()};
+$('nS').onclick=()=>zeig('S');$('nN').onclick=()=>zeig('N');
+['q','land','typ','wae','mat','sort'].forEach(i=>$(i).oninput=zeichne);
+$('richt').onclick=e=>{auf=!auf;e.target.textContent=auf?'Aufsteigend':'Absteigend';zeichne()};
+for(const i of ['fav','silber'])$(i).onclick=e=>{e.target.classList.toggle('an');zeichne()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(alle)],{type:'application/json'}));a.download='numisma-backup.json';a.click()};
+db.auth.getSession().then(r=>r.data.session&&start());
+</script></body></html>
