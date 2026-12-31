@@ -11,7 +11,7 @@ header,main{max-width:1100px;margin:auto;padding:14px}
 #summe{display:block;font:600 34px "IBM Plex Sans Condensed",sans-serif;margin:4px 0 10px}
 #gl button{display:flex;gap:10px;align-items:center}
 .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
-#S>.zeile{flex-wrap:nowrap;overflow-x:auto}#S>.zeile>*{flex:none}
+#fd{padding:0;height:min(640px,90vh)}#fd[open]{display:grid;grid-template-rows:1fr auto}.fk{display:grid;grid-template-columns:minmax(115px,200px) 1fr;min-height:0}.fk nav,.fk>div{overflow-y:auto}.fk nav{background:#0d0f12;border-right:1px solid var(--kante)}.fk nav button{display:block;width:100%;border:0;border-radius:0;background:none;text-align:left}.fk nav button.akt{background:var(--fach);color:var(--messing)}.fk>div{padding:14px}.fk label{display:flex;gap:10px;color:var(--text);padding:6px 0}.fk input[type=range]{width:100%;padding:0}#fd .fuss{margin:0;padding:10px;justify-content:space-between;border-top:1px solid var(--kante)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;background:var(--kante);border:1px solid var(--kante)}
 .m{background:var(--samt);padding:14px 10px;cursor:pointer}
 .rund{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 6px 8px #0009)}
@@ -37,11 +37,9 @@ aside.offen{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0009}
 <header><button id="menu" hidden aria-label="Menü">☰</button><h1>Numisma</h1><span id="summe"></span><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
 <main>
 <form id="login" class="zeile"><input id="mail" type="email" placeholder="E-Mail" required><input id="pw" type="password" placeholder="Passwort" required><button>Anmelden</button></form>
-<section id="S" hidden><div class="zeile"><input id="q" type="search" placeholder="Sammlung durchsuchen"><select id="land"></select><select id="typ"></select><select id="wae"></select><select id="mat"></select>
-<select id="sort"><option value="land">Land</option><option value="titel">Name</option><option value="jahr">Jahr</option><option value="nenn">Nennwert</option><option value="wert">Schätzwert</option><option value="gewicht">Gewicht</option><option value="d">Durchmesser</option></select>
-<button id="richt">Aufsteigend</button><button id="fav">★ Favoriten</button><button id="silber">Silber</button></div><div id="liste" class="grid"></div></section>
+<section id="S" hidden><div class="zeile"><button id="fb" class="an">Filter</button><select id="sort"><option value="land">Land</option><option value="titel">Name</option><option value="jahr">Jahr</option><option value="nenn">Nennwert</option><option value="wert">Schätzwert</option><option value="gewicht">Gewicht</option><option value="d">Durchmesser</option></select><button id="richt">Aufsteigend</button></div><input id="q" type="search" placeholder="Sammlung durchsuchen" style="width:100%"><div id="chips" class="zeile"></div><div id="liste" class="grid"></div></section>
 <section id="N" hidden><form id="such" class="zeile"><input id="nq" placeholder="Englisch, z. B. Egypt 1 pound" required><button>Bei Numista suchen</button></form><div id="treffer" class="grid"></div></section>
-<section id="W" hidden></section><section id="K" hidden></section><section id="E" hidden></section></main><dialog id="dlg"></dialog>
+<section id="W" hidden></section><section id="K" hidden></section><section id="E" hidden></section></main><dialog id="dlg"></dialog><dialog id="fd"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const db=supabase.createClient('https://tdkgbwermhrfackzxjyg.supabase.co','sb_publishable_K7ftF95nPBJlgjabwAo01g_5H3MiBw0');
@@ -56,12 +54,34 @@ const zeig=id=>['S','N','W','K','E'].forEach(i=>$(i).hidden=i!=id);
 async function start(){$('login').hidden=true;$('nav').hidden=false;$('menu').hidden=false;document.body.classList.add('drin');$('gbox').hidden=false;zeig('S');await laden()}
 async function merke(){if(!alle.length)return;const v=await hole('verlauf',{});v[new Date().toISOString().slice(0,10)]=alle.reduce((n,x)=>n+Number(x.wert||0),0);await setze('verlauf',v)}
 async function laden(){alle=ok(await db.from('stuecke').select('*').order('erstellt').range(0,4999));merke().catch(()=>{});
- for(const [id,k,n] of [['land','land','Alle Länder'],['typ','typ','Alle Typen'],['wae','waehrung','Alle Währungen'],['mat','material','Alle Materialien']]){
-  const alt=$(id).value;$(id).innerHTML=`<option value="">${n}</option>`+[...new Set(alle.map(x=>x.data[k]).filter(Boolean))].sort().map(v=>`<option>${h(v)}</option>`).join('');$(id).value=alt}
- zeichne()}
-function zeichne(){
+  zeichne()}
+const F={},R={};
+const FK={Land:x=>x.data.land,Typ:x=>x.data.typ,'Währung':x=>x.data.waehrung,Nennwert:x=>x.data.nennwert,Material:x=>x.data.material?.split(/[ (]/)[0],Jahr:x=>x.jahr,'Gewicht (g)':x=>x.data.gewicht,'Durchmesser (mm)':x=>x.data.d,'Münzzeichen':x=>x.zeichen,Erhaltung:x=>GRADE[x.erhaltung],'Schätzwert (€)':x=>x.wert,Anzahl:x=>alle.filter(y=>y.data.nid==x.data.nid&&y.jahr==x.jahr&&y.zeichen==x.zeichen).length,Kapselnummer:x=>x.kapsel,Gedenkanlass:x=>x.data.anlass,Favoriten:x=>x.fav?'Nur Favoriten':null,Silber:x=>/silver/i.test(x.data.material)?'Silbermünzen':null};
+const BEREICH=['Jahr','Gewicht (g)','Durchmesser (mm)','Schätzwert (€)','Anzahl'];
+const passt=x=>Object.entries(F).every(([k,v])=>!v.size||v.has(String(FK[k](x))))&&Object.entries(R).every(([k,[a,b]])=>{const v=FK[k](x);return v!=null&&v>=a&&v<=b});
+const um=(k,v)=>{F[k]??=new Set();F[k].has(v)?F[k].delete(v):F[k].add(v);zeichne()};
+const zahl=()=>Object.values(F).filter(v=>v.size).length+Object.keys(R).length;
+function chips(){const z={};alle.forEach(x=>z[x.data.land]=(z[x.data.land]||0)+1);
+ const c=[['Favoriten','Nur Favoriten','★ Favoriten'],['Silber','Silbermünzen','Silber'],...Object.keys(z).sort((a,b)=>z[b]-z[a]).slice(0,5).map(l=>['Land',l,l])];
+ $('chips').innerHTML=c.map(([k,v,n])=>`<button data-k="${k}" data-v="${h(v)}" class="${F[k]?.has(v)?'an':''}">${h(n)}</button>`).join('');$('fb').textContent=zahl()?`Filter (${zahl()})`:'Filter'}
+let kat='Land';
+function filterfenster(){
+ let rechts=`<h2>${kat}</h2>`;
+ if(BEREICH.includes(kat)){const w=alle.map(FK[kat]).filter(v=>v!=null).map(Number),lo=Math.floor(Math.min(...w)),hi=Math.ceil(Math.max(...w)),[a,b]=R[kat]||[lo,hi];
+  rechts+=w.length?['Von','Bis'].map((n,i)=>`<p>${n} <b id="w${i}">${i?b:a}</b></p><input type="range" data-r="${i}" min="${lo}" max="${hi}" step="${kat.startsWith('Sch')?0.1:1}" value="${i?b:a}">`).join(''):'<p>Keine Angaben vorhanden.</p>'}
+ else{const z={};alle.forEach(x=>{const v=FK[kat](x);if(v!=null&&v!=='')z[v]=(z[v]||0)+1});
+  rechts+='<input id="fs" type="search" placeholder="Suchen" style="width:100%">'+(Object.keys(z).sort((a,b)=>a.localeCompare(b,'de',{numeric:true})).map(v=>`<label><input type="checkbox" value="${h(v)}" ${F[kat]?.has(v)?'checked':''}>${h(v)} (${z[v]})</label>`).join('')||'<p>Keine Angaben vorhanden.</p>')}
+ $('fd').innerHTML=`<div class="fk"><nav>${Object.keys(FK).map(k=>`<button data-k="${k}" class="${k==kat?'akt':''}">${k}${F[k]?.size?' ('+F[k].size+')':R[k]?' •':''}</button>`).join('')}</nav><div>${rechts}</div></div><div class="zeile fuss"><button id="fr">Zurücksetzen</button><button id="fz" class="an"></button></div>`;
+ const treffer=()=>$('fz').textContent=alle.filter(passt).length+' Stück anzeigen';treffer();
+ $('fd').querySelectorAll('nav button').forEach(b=>b.onclick=()=>{kat=b.dataset.k;filterfenster()});
+ $('fd').querySelectorAll('[type=checkbox]').forEach(c=>c.onchange=()=>{um(kat,c.value);treffer()});
+ $('fd').querySelectorAll('[data-r]').forEach(r=>r.oninput=()=>{const[u,o]=$('fd').querySelectorAll('[data-r]');if(+u.value>+o.value)(r==u?o:u).value=r.value;R[kat]=[+u.value,+o.value];$('w0').textContent=u.value;$('w1').textContent=o.value;zeichne();treffer()});
+ if($('fs'))$('fs').oninput=()=>$('fd').querySelectorAll('.fk label').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes($('fs').value.toLowerCase()));
+ $('fr').onclick=()=>{for(const o of [F,R])for(const k in o)delete o[k];zeichne();filterfenster()};$('fz').onclick=()=>$('fd').close();
+ if(!$('fd').open)$('fd').showModal()}
+function zeichne(){chips();
  const q=$('q').value.toLowerCase(),s=$('sort').value,v=x=>x[s]??x.data[s];
- const l=alle.filter(x=>(!zwei||x.data.nenn==2&&/euro/i.test(x.data.waehrung))&&JSON.stringify(x).toLowerCase().includes(q)&&[['land','land'],['typ','typ'],['wae','waehrung'],['mat','material']].every(([i,k])=>!$(i).value||x.data[k]==$(i).value)&&(!$('fav').className||x.fav)&&(!$('silber').className||/silver/i.test(x.data.material)))
+ const l=alle.filter(x=>(!zwei||x.data.nenn==2&&/euro/i.test(x.data.waehrung))&&JSON.stringify(x).toLowerCase().includes(q)&&passt(x))
  .sort((a,b)=>{const c=s=='nenn'?String(a.data.waehrung).localeCompare(b.data.waehrung):0;if(c)return c;const A=v(a),B=v(b);if(A==null)return 1;if(B==null)return -1;return(typeof A=='string'?A.localeCompare(B,'de'):A-B)*(auf?1:-1)});
  const g=Object.values(Object.groupBy(l,x=>x.data.nid+'/'+x.jahr+'/'+x.zeichen));
  $('summe').innerHTML=`${eur(alle.reduce((n,x)=>n+Number(x.wert||0),0))}<small style="font-size:13px">${alle.length} Münzen, geschätzt</small>`;
@@ -128,9 +148,9 @@ $('treffer').onclick=async e=>{const m=e.target.closest('[data-n]');if(!m)return
   ok(await db.from('stuecke').insert(n));$('dlg').close();await laden();zeig('S')}};
 $('login').onsubmit=async e=>{e.preventDefault();ok(await db.auth.signInWithPassword({email:$('mail').value,password:$('pw').value}));await start()};
 $('nS').onclick=()=>{zwei=false;zeichne();zeig('S')};$('nN').onclick=()=>zeig('N');
-['q','land','typ','wae','mat','sort'].forEach(i=>$(i).oninput=zeichne);
+['q','sort'].forEach(i=>$(i).oninput=zeichne);
 $('richt').onclick=e=>{auf=!auf;e.target.textContent=auf?'Aufsteigend':'Absteigend';zeichne()};
-for(const i of ['fav','silber'])$(i).onclick=e=>{e.target.classList.toggle('an');zeichne()};
+$('fb').onclick=filterfenster;$('chips').onclick=e=>{const b=e.target.closest('button');if(b)um(b.dataset.k,b.dataset.v)};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(alle)],{type:'application/json'}));a.download='numisma-backup.json';a.click()};
 const hole=async(k,leer)=>ok(await db.from('extras').select('data').eq('k',k).maybeSingle())?.data??leer;
 const setze=async(k,data)=>ok(await db.from('extras').upsert({k,data,user_id:(await db.auth.getUser()).data.user.id}));
