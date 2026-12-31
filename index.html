@@ -58,8 +58,8 @@ function zeichne(){
  $('liste').innerHTML=g.map(([x,...r])=>`<div class="m" data-id="${x.id}"><img class="rund" loading="lazy" src="${h(x.data.vorn)}" alt=""><div>${x.fav?'★ ':''}${h(x.data.titel)}</div><small>${h(x.data.land)}, ${x.jahr||'Jahr unbekannt'}</small><small>${h(x.data.material?.split(/[ (]/)[0])} ${x.data.gewicht?x.data.gewicht+' g':''} ${x.data.d?x.data.d+' mm':''}</small><span class="preis">${eur(x.wert)}${r.length?' ×'+(r.length+1):''}</span></div>`).join('')||'<div class="m">Keine Münzen gefunden. Füge eine hinzu oder ändere die Filter.</div>'}
 $('liste').onclick=e=>{const m=e.target.closest('[data-id]');if(m)detail(alle.find(x=>x.id==m.dataset.id))};
 const felder=x=>`<div class="zeile">${Object.entries(GRADE).map(([k,n])=>`<label><span><input type="radio" name="erhaltung" value="${k}" ${(x.erhaltung||'vf')==k?'checked':''}> ${n}</span></label>`).join('')}</div>
-<div class="zeile"><label>Kaufpreis € (leer = unbekannt)<input name="kaufpreis" type="number" step="0.01" value="${x.kaufpreis??''}"></label><label>Kaufdatum<input name="kaufdatum" type="date" value="${x.kaufdatum??''}"></label><label>Kapselnummer<input name="kapsel" value="${h(x.kapsel)}"></label><label>Schätzwert €<input name="wert" type="number" step="0.01" value="${x.wert??''}"></label></div><label>Notiz<textarea name="notiz">${h(x.notiz)}</textarea></label>`;
-const lies=f=>Object.fromEntries(['erhaltung','kaufpreis','kaufdatum','kapsel','wert','notiz'].map(k=>[k,f.elements[k].value||null]));
+<div class="zeile"><label>Kaufpreis € (leer = unbekannt)<input name="kaufpreis" type="number" step="0.01" value="${x.kaufpreis??''}"></label><label>Kaufdatum<input name="kaufdatum" type="date" value="${x.kaufdatum??''}"></label><label>Kapselnummer<input name="kapsel" value="${h(x.kapsel)}"></label></div><label>Notiz<textarea name="notiz">${h(x.notiz)}</textarea></label>`;
+const lies=f=>Object.fromEntries(['erhaltung','kaufpreis','kaufdatum','kapsel','notiz'].map(k=>[k,f.elements[k].value||null]));
 const text=v=>v?new DOMParser().parseFromString(String(v).replace(/<br\s*\/?>|<\/p>/gi,'\n'),'text/html').body.textContent.trim():'';
 const mache=t=>({nid:t.id,titel:t.title,land:t.issuer?.name,typ:t.type,nennwert:t.value?.text,nenn:t.value?.numeric_value,waehrung:t.value?.currency?.name,material:t.composition?.text,gewicht:t.weight,d:t.size,anlass:t.commemorated_topic,vorn:t.obverse?.picture,hinten:t.reverse?.picture,
  cv:t.obverse?.picture_copyright,ch:t.reverse?.picture_copyright,dicke:t.thickness,form:t.shape,technik:t.technique?.text,ausrichtung:t.orientation,serie:t.series,herrscher:t.ruler?.map(r=>r.name).join(', '),
@@ -67,13 +67,26 @@ const mache=t=>({nid:t.id,titel:t.title,land:t.issuer?.name,typ:t.type,nennwert:
 const bilder=d=>`<div class="paar">${[[d.vorn,d.cv,'Vorderseite'],[d.hinten,d.ch,'Rückseite']].map(([u,c,n])=>`<figure><img src="${h(u)}" alt="${n}"><figcaption>${n}${c?', © '+h(c):''}</figcaption></figure>`).join('')}</div>`;
 const liste=l=>'<dl>'+l.filter(e=>e[1]).map(([a,b])=>`<dt>${a}</dt><dd>${h(b)}</dd>`).join('')+'</dl>';
 const absatz=(n,...t)=>t.some(Boolean)?`<h3>${n}</h3>`+t.filter(Boolean).map(v=>`<p>${h(v)}</p>`).join(''):'';
+const heute=()=>new Date().toISOString().slice(0,10);
+function graf(v){if(!v.length)return'<small>Noch kein Preis vorhanden.</small>';const w=v.map(e=>e[1]),lo=Math.min(...w),hi=Math.max(...w),y=n=>hi==lo?50:92-(n-lo)/(hi-lo)*84,X=i=>i/Math.max(1,v.length-1)*300;
+ return`<svg viewBox="0 0 300 100" preserveAspectRatio="none"><path fill="none" stroke="#8fc2f0" stroke-width="2" vector-effect="non-scaling-stroke" d="M0 ${y(w[0])}${w.slice(1).map((n,i)=>`H${X(i+1)}V${y(n)}`).join('')}H300"/></svg><small>${v[0][0]} bis ${v.at(-1)[0]}, Tief ${eur(lo)}, Hoch ${eur(hi)}</small>`}
+async function aktualisiere(x){
+ if(x.data.stand&&Date.now()-Date.parse(x.data.stand)<30*864e5)return;
+ const id=x.data.nid,iss=await api(`types/${id}/issues?lang=en`),w=[];
+ for(const j of iss.filter(i=>!x.jahr||((i.gregorian_year||i.year)==x.jahr&&(!x.zeichen||i.mint_letter==x.zeichen))).slice(0,5)){
+  const p=await api(`types/${id}/issues/${j.id}/prices?currency=EUR`),f=p.prices?.find(q=>q.grade==(x.erhaltung||'vf'));if(f)w.push(f.price)}
+ x.wert=w.length?Math.min(...w):null;x.ungenau=!x.jahr;
+ x.data={...x.data,stand:heute(),verlauf:w.length?[...(x.data.verlauf||[]),[heute(),x.wert]]:x.data.verlauf||[]};
+ ok(await db.from('stuecke').update({wert:x.wert,ungenau:x.ungenau,data:x.data}).eq('id',x.id));zeichne()}
 async function detail(x){
+ await aktualisiere(x).catch(()=>{});
  const d=x.data,gleiche=alle.filter(y=>y.data.nid==d.nid&&y.jahr==x.jahr&&y.zeichen==x.zeichen);
  const eigene=x.fotos.length?ok(await db.storage.from('fotos').createSignedUrls(x.fotos,3600)):[];
  $('dlg').innerHTML=`<h2>${h(d.titel)}</h2><small>${h(d.land)}, ${x.jahr||'Jahr unbekannt'}</small>${bilder(d)}<div class="paar">${eigene.map(f=>`<figure><img src="${h(f.signedUrl)}" alt="Eigenes Foto"></figure>`).join('')}</div>
  <div class="spalten"><section><h3>Eckdaten</h3>${liste([['Typ',d.typ],['Nennwert',d.nennwert],['Währung',d.waehrung],['Material',d.material],['Gewicht',d.gewicht&&d.gewicht+' g'],['Durchmesser',d.d&&d.d+' mm'],['Dicke',d.dicke&&d.dicke+' mm'],['Form',d.form],['Technik',d.technik],['Ausrichtung',d.ausrichtung],['Serie',d.serie],['Herrscher',d.herrscher],['Anlass',d.anlass],['Referenzen',d.ref],['Numista','N# '+d.nid]])}</section>
  <section><h3>Mein Stück</h3>${liste([['Schätzwert',eur(x.wert)+(x.ungenau?' (ungenau)':'')],['Anzahl',gleiche.length],['Münzzeichen',x.zeichen],['Silberschmelzwert (Richtwert)',await schmelz(d)]])}</section></div>
  ${absatz('Vorderseite',d.bv,d.sv)}${absatz('Rückseite',d.bh,d.sh)}${absatz('Rand',d.rand)}${absatz('Prägestätten',d.praege)}${absatz('Kommentare',d.kommentar)}
+ <h3>Wertentwicklung</h3>${graf(x.data.verlauf||[])}
  <p><button type="button" id="neuladen">Münzdaten neu laden</button></p>
  ${gleiche.length>1?'<div class="zeile">Stück: '+gleiche.map((y,i)=>`<button type="button" data-s="${y.id}" class="${y.id==x.id?'an':''}">${i+1}</button>`).join('')+'</div>':''}
  <form id="ed">${felder(x)}<label>Eigene Fotos hinzufügen<input type="file" id="foto" accept="image/*" multiple></label><div class="zeile"><button class="an">Speichern</button><button type="button" id="st">${x.fav?'★ Favorit':'☆ Favorit'}</button><button type="button" id="dup">+ Doppelte</button><button type="button" id="del">Löschen</button><button type="button" id="zu">Schließen</button></div></form>`;
@@ -81,27 +94,27 @@ async function detail(x){
  const fertig=async()=>{$('dlg').close();await laden()},tab=()=>db.from('stuecke');
  $('dlg').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>detail(alle.find(y=>y.id==b.dataset.s)));
  $('zu').onclick=()=>$('dlg').close();
- $('neuladen').onclick=async()=>{const data=mache(await api(`types/${d.nid}?lang=en`));ok(await db.from('stuecke').update({data}).in('id',alle.filter(y=>y.data.nid==d.nid).map(y=>y.id)));await laden();await detail(alle.find(y=>y.id==x.id))};
+ $('neuladen').onclick=async()=>{const data=mache(await api(`types/${d.nid}?lang=en`));for(const y of alle.filter(y=>y.data.nid==d.nid))ok(await db.from('stuecke').update({data:{...data,stand:y.data.stand,verlauf:y.data.verlauf}}).eq('id',y.id));await laden();await detail(alle.find(y=>y.id==x.id))};
  $('st').onclick=async()=>{ok(await tab().update({fav:!x.fav}).eq('id',x.id));await fertig()};
  $('dup').onclick=async()=>{const{id,erstellt,fotos,...n}=x;ok(await tab().insert(n));await fertig()};
  $('del').onclick=async()=>{if(!confirm('Dieses Stück löschen?'))return;ok(await tab().delete().eq('id',x.id));if(x.fotos.length)await db.storage.from('fotos').remove(x.fotos);await fertig()};
  $('ed').onsubmit=async e=>{e.preventDefault();const n=lies(e.target),uid=(await db.auth.getUser()).data.user.id;n.fotos=[...x.fotos];
   for(const f of $('foto').files){const b=await createImageBitmap(f),c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
    const p=uid+'/'+crypto.randomUUID()+'.jpg';ok(await db.storage.from('fotos').upload(p,await new Promise(r=>c.toBlob(r,'image/jpeg',.8))));n.fotos.push(p)}
-  if(Number(n.wert)!=Number(x.wert))n.ungenau=false;ok(await tab().update(n).eq('id',x.id));await fertig()}}
+  if(n.erhaltung!=x.erhaltung)n.data={...d,stand:null};ok(await tab().update(n).eq('id',x.id));await fertig()}}
 $('such').onsubmit=async e=>{e.preventDefault();$('treffer').textContent='Suche läuft …';
  const r=await api('types?category=coin&lang=en&count=24&q='+encodeURIComponent($('nq').value));
  $('treffer').innerHTML=r.types.map(t=>`<div class="m" data-n="${t.id}"><img class="rund" src="${h(t.obverse_thumbnail)}" alt=""><div>${h(t.title)}</div><small>${h(t.issuer?.name)}, ${t.min_year??'?'}–${t.max_year??'?'}</small></div>`).join('')||'Nichts gefunden. Versuche Land und Nennwert auf Englisch.'};
 $('treffer').onclick=async e=>{const m=e.target.closest('[data-n]');if(!m)return;const id=m.dataset.n;
  const [t,iss]=await Promise.all([api(`types/${id}?lang=en`),api(`types/${id}/issues?lang=en`)]);
  const d=mache(t);
- $('dlg').innerHTML=`<h2>${h(d.titel)}</h2><p><img src="${h(d.vorn)}" alt="Vorderseite"> <img src="${h(d.hinten)}" alt="Rückseite"></p><form id="neu"><label>Jahr und Münzzeichen<select id="iss"><option value="">Jahr unbekannt</option>${iss.map((i,n)=>`<option value="${n}">${h([i.gregorian_year||i.year,i.mint_letter,i.comment].filter(Boolean).join(' '))}</option>`).join('')}</select></label>${felder({})}<small>Schätzwert leer lassen, dann holt ihn die App von Numista.</small><div class="zeile"><button class="an">Zur Sammlung</button><button type="button" id="wu">Auf die Wunschliste</button><button type="button" id="zu">Abbrechen</button></div></form>`;
+ $('dlg').innerHTML=`<h2>${h(d.titel)}</h2><p><img src="${h(d.vorn)}" alt="Vorderseite"> <img src="${h(d.hinten)}" alt="Rückseite"></p><form id="neu"><label>Jahr und Münzzeichen<select id="iss"><option value="">Jahr unbekannt</option>${iss.map((i,n)=>`<option value="${n}">${h([i.gregorian_year||i.year,i.mint_letter,i.comment].filter(Boolean).join(' '))}</option>`).join('')}</select></label>${felder({})}<small>Den Schätzwert holt die App von Numista.</small><div class="zeile"><button class="an">Zur Sammlung</button><button type="button" id="wu">Auf die Wunschliste</button><button type="button" id="zu">Abbrechen</button></div></form>`;
  $('dlg').showModal();$('zu').onclick=()=>$('dlg').close();
  $('wu').onclick=async()=>{const w=await hole('wunsch',[]),f=$('neu').elements;w.push({d,ziel:f.kaufpreis.value,notiz:f.notiz.value});await setze('wunsch',w);$('dlg').close()};
  $('neu').onsubmit=async ev=>{ev.preventDefault();const b=ev.submitter;b.disabled=true;
   const i=iss[$('iss').value===''?-1:$('iss').value],n={...lies(ev.target),data:d,jahr:i?.gregorian_year||i?.year||null,zeichen:i?.mint_letter||null,ungenau:false};
   if(!n.wert){const w=[];for(const j of i?[i]:iss.slice(0,5)){const p=await api(`types/${id}/issues/${j.id}/prices?currency=EUR`).catch(()=>null);const f=p?.prices?.find(y=>y.grade==n.erhaltung);if(f)w.push(f.price)}
-   if(w.length){n.wert=Math.min(...w);n.ungenau=!i}}
+   if(w.length){n.wert=Math.min(...w);n.ungenau=!i}d.stand=heute();d.verlauf=w.length?[[d.stand,n.wert]]:[]}
   ok(await db.from('stuecke').insert(n));$('dlg').close();await laden();zeig('S')}};
 $('login').onsubmit=async e=>{e.preventDefault();ok(await db.auth.signInWithPassword({email:$('mail').value,password:$('pw').value}));await start()};
 $('nS').onclick=()=>{zwei=false;zeichne();zeig('S')};$('nN').onclick=()=>zeig('N');
