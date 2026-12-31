@@ -7,13 +7,11 @@ body{margin:0;background:var(--samt);color:var(--text);font:14px/1.5 "IBM Plex S
 h1,h2,h3{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:600;margin:0}h1{font-size:17px;color:var(--leise)}h2{font-size:28px;line-height:1.2}h3{font-size:16px;border-top:1px solid var(--kante);padding-top:14px;margin-top:18px}
 input,select,button,textarea{font:inherit;color:inherit;background:var(--fach);border:1px solid var(--kante);border-radius:4px;padding:9px 12px;max-width:100%}
 button{cursor:pointer}button.an{background:var(--messing);color:var(--samt);border-color:var(--messing)}:focus-visible{outline:2px solid var(--messing)}
-header,main{max-width:1100px;margin:auto;padding:14px}main{padding-bottom:90px}
+header,main{max-width:1100px;margin:auto;padding:14px}
 #summe{display:block;font:600 34px "IBM Plex Sans Condensed",sans-serif;margin:4px 0 10px}
 #gl button{display:flex;gap:10px;align-items:center}
 .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 #S>.zeile{flex-wrap:nowrap;overflow-x:auto}#S>.zeile>*{flex:none}
-#nav{position:fixed;bottom:0;left:0;right:0;z-index:2;margin:0;gap:0;flex-wrap:nowrap;background:var(--fach);border-top:1px solid var(--kante);padding-bottom:env(safe-area-inset-bottom)}
-#nav button{flex:1;border:0;border-radius:0;padding:14px 0;font-size:12px;background:none;color:var(--leise)}#nav button:active,#nav button.akt{color:var(--messing);box-shadow:inset 0 2px var(--messing)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:1px;background:var(--kante);border:1px solid var(--kante)}
 .m{background:var(--samt);padding:14px 10px;cursor:pointer}
 .rund{display:block;width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 6px 8px #0009)}
@@ -23,8 +21,20 @@ dialog{background:var(--samt);color:var(--text);border:1px solid var(--kante);bo
 .spalten{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 32px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-content:start}dt,dd{margin:0;padding:6px 0;border-bottom:1px solid var(--kante)}dt{color:var(--leise)}
 p{white-space:pre-line}label{display:grid;color:var(--leise)}svg{width:100%;height:180px;border-bottom:1px solid var(--kante)}
+
+aside{position:fixed;z-index:3;top:0;bottom:0;left:0;width:240px;background:#0d0f12;border-right:1px solid var(--kante);padding:14px 10px;overflow-y:auto;transform:translateX(-100%);transition:transform .2s;visibility:hidden}
+aside.offen{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0009}
+#nav{display:flex;flex-direction:column;gap:2px}#nav small{margin:16px 10px 6px}
+#nav button{background:none;border:0;border-radius:10px;text-align:left;font-size:15px;padding:10px}
+#nav button:hover,#nav button.akt{background:var(--fach)}
+#menu{font-size:20px;padding:4px 12px}header h1{display:inline;margin-left:10px}
+@media(min-width:900px){aside{transform:none;visibility:visible;box-shadow:none!important}#menu{display:none}body.drin{padding-left:240px}body:not(.drin) aside{display:none}header h1{display:none}}
 </style></head><body>
-<header><h1>Numisma</h1><div class="zeile" id="nav" hidden><button id="nS">Münzen</button><button id="n2">2 €</button><button id="nW">Wunsch</button><button id="nK">Kalender</button><button id="nE">Werte</button><button id="nN">+ Neu</button><button id="exp">Export</button></div><span id="summe"></span><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
+<aside id="seite"><h2>Numisma</h2><div id="nav" hidden>
+<small>Sammlung</small><button id="nS" class="akt">🪙 Meine Münzen</button><button id="n2">💶 2 € Münzen</button><button id="nW">🔖 Wunschliste</button><button id="nK">🎄 Adventskalender</button>
+<small>Auswertung</small><button id="nE">📈 Entwicklung</button>
+<small>Aktionen</small><button id="nN">➕ Münze hinzufügen</button><button id="exp">💾 Export</button></div></aside>
+<header><button id="menu" hidden aria-label="Menü">☰</button><h1>Numisma</h1><span id="summe"></span><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
 <main>
 <form id="login" class="zeile"><input id="mail" type="email" placeholder="E-Mail" required><input id="pw" type="password" placeholder="Passwort" required><button>Anmelden</button></form>
 <section id="S" hidden><div class="zeile"><input id="q" type="search" placeholder="Sammlung durchsuchen"><select id="land"></select><select id="typ"></select><select id="wae"></select><select id="mat"></select>
@@ -43,7 +53,7 @@ const ok=r=>{if(r.error)throw r.error;return r.data};
 const api=async pfad=>ok(await db.functions.invoke('numista',{body:{pfad}}));
 onunhandledrejection=e=>alert(e.reason.message||e.reason);
 const zeig=id=>['S','N','W','K','E'].forEach(i=>$(i).hidden=i!=id);
-async function start(){$('login').hidden=true;$('nav').hidden=false;$('gbox').hidden=false;zeig('S');await laden()}
+async function start(){$('login').hidden=true;$('nav').hidden=false;$('menu').hidden=false;document.body.classList.add('drin');$('gbox').hidden=false;zeig('S');await laden()}
 async function merke(){if(!alle.length)return;const v=await hole('verlauf',{});v[new Date().toISOString().slice(0,10)]=alle.reduce((n,x)=>n+Number(x.wert||0),0);await setze('verlauf',v)}
 async function laden(){alle=ok(await db.from('stuecke').select('*').order('erstellt').range(0,4999));merke().catch(()=>{});
  for(const [id,k,n] of [['land','land','Alle Länder'],['typ','typ','Alle Typen'],['wae','waehrung','Alle Währungen'],['mat','material','Alle Materialien']]){
@@ -159,6 +169,8 @@ $('gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset
  try{localStorage.setItem('suchen',JSON.stringify([...new Set([$('g').value,...letzte()])].slice(0,5)))}catch{}
  $('gl').innerHTML='';detail(alle.find(x=>x.id==b.dataset.id))};
 $('n2').onclick=()=>{zwei=true;zeichne();zeig('S')};$('nW').onclick=wunsch;$('nK').onclick=kalender;$('nE').onclick=uebersicht;
-$('nav').addEventListener('click',e=>{if(e.target.id!='exp')for(const b of $('nav').children)b.classList.toggle('akt',b==e.target)});$('nS').classList.add('akt');
+$('menu').onclick=e=>{e.stopPropagation();$('seite').classList.toggle('offen')};
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id!='exp')$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('akt',b==t));$('seite').classList.remove('offen')});
+document.addEventListener('click',e=>{if(!$('seite').contains(e.target))$('seite').classList.remove('offen')});
 db.auth.getSession().then(r=>r.data.session&&start());
 </script></body></html>
