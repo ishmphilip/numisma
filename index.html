@@ -32,13 +32,17 @@ aside.offen{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0009}
 #nav button{background:none;border:0;border-radius:10px;text-align:left;font-size:15px;padding:10px}
 #nav button:hover,#nav button.akt{background:var(--fach)}
 #menu{font-size:20px;padding:4px 12px}header h1{display:inline;margin-left:10px}
-@media(min-width:900px){aside{transform:none;visibility:visible;box-shadow:none!important}body.drin:not(.zu){padding-left:240px}body.zu aside{transform:translateX(-100%);visibility:hidden}body:not(.drin) aside{display:none}header h1{display:none}}
+@media(min-width:900px){aside{transform:none;visibility:visible;box-shadow:none!important}body.drin{padding-left:240px}body.drin:not(.zu) #menu{left:186px}body.zu aside{transform:translateX(-100%);visibility:hidden}header h1{display:none}}
+#menu{position:fixed;z-index:4;top:12px;left:10px;width:44px;height:40px;padding:0;transition:left .2s}
+aside.offen~header #menu{left:186px}header{padding-top:62px}@media(min-width:900px){header{padding-top:14px}body.zu aside h2{visibility:hidden}}
+aside{display:flex;flex-direction:column}#nav{flex:1}
+#seite{display:flex;flex-direction:column}#nEin{margin-top:auto;flex:none;background:none;border:0;border-top:1px solid var(--kante);border-radius:0;text-align:left;font-size:15px;padding:14px 10px}
 </style></head><body>
 <aside id="seite"><h2>Numisma</h2><div id="nav" hidden>
 <small>Sammlung</small><button id="nS" class="akt">🪙 Meine Münzen</button><button id="n2">💶 2 € Münzen</button><button id="nW">🔖 Wunschliste</button><button id="nK">🎄 Adventskalender</button>
 <small>Auswertung</small><button id="nE">📈 Entwicklung</button>
-<small>Aktionen</small><button id="nN">➕ Münze hinzufügen</button><button id="exp">💾 Export</button></div></aside>
-<header><button id="menu" hidden aria-label="Menü">☰</button><h1>Numisma</h1><span id="summe"></span><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
+<small>Aktionen</small><button id="nN">➕ Münze hinzufügen</button><button id="exp" hidden>Export</button></div><button id="nEin">⚙️ Einstellungen</button></aside>
+<header><button id="menu" aria-label="Menü">☰</button><h1>Numisma</h1><span id="summe"></span><div id="gbox" hidden><input id="g" type="search" placeholder="Alle Münzen durchsuchen" autocomplete="off" style="width:100%"><div id="gl"></div></div></header>
 <main>
 <form id="login" class="zeile"><input id="mail" type="email" placeholder="E-Mail" required><input id="pw" type="password" placeholder="Passwort" required><button>Anmelden</button></form>
 <section id="S" hidden><div class="zeile"><button id="fb" class="an">Filter</button><select id="sort"><option value="land">Land</option><option value="titel">Name</option><option value="jahr">Jahr</option><option value="nenn">Nennwert</option><option value="wert">Schätzwert</option><option value="gewicht">Gewicht</option><option value="d">Durchmesser</option></select><button id="richt">Aufsteigend</button></div><input id="q" type="search" placeholder="Sammlung durchsuchen" style="width:100%"><div id="chips" class="zeile"></div><div id="liste" class="grid"></div></section>
@@ -52,7 +56,10 @@ const GRADE={g:'G',vg:'SGE',f:'S',vf:'SS',xf:'VZ',au:'vz/st',unc:'ST'};
 const eur=v=>v==null?'–':Number(v).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 let alle=[],auf=true,zwei=false;
 const ok=r=>{if(r.error)throw r.error;return r.data};
-const api=async pfad=>ok(await db.functions.invoke('numista',{body:{pfad}}));
+const monat=()=>'calls_'+new Date().toISOString().slice(0,7);
+let kette=Promise.resolve();
+const zaehle=()=>kette=kette.then(async()=>setze(monat(),await hole(monat(),0)+1)).catch(()=>{});
+const api=async pfad=>{await zaehle();return ok(await db.functions.invoke('numista',{body:{pfad}}))};
 onunhandledrejection=e=>alert(e.reason.message||e.reason);
 const zeig=id=>['S','N','W','K','E'].forEach(i=>$(i).hidden=i!=id);
 async function start(){$('login').hidden=true;$('nav').hidden=false;$('menu').hidden=false;document.body.classList.add('drin');$('gbox').hidden=false;zeig('S');await laden()}
@@ -204,7 +211,19 @@ $('gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset
 $('n2').onclick=()=>{zwei=true;zeichne();zeig('S')};$('nW').onclick=wunsch;$('nK').onclick=kalender;$('nE').onclick=uebersicht;
 $('menu').onclick=e=>{e.stopPropagation();if(matchMedia('(min-width:900px)').matches){const zu=document.body.classList.toggle('zu');try{localStorage.setItem('leisteZu',zu?'1':'')}catch{}}else $('seite').classList.toggle('offen')};
 try{if(localStorage.getItem('leisteZu'))document.body.classList.add('zu')}catch{}
-$('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id!='exp')$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('akt',b==t));$('seite').classList.remove('offen')});
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id!='exp'&&t.id!='nEin')$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('akt',b==t));$('seite').classList.remove('offen')});
 document.addEventListener('click',e=>{if(!$('seite').contains(e.target))$('seite').classList.remove('offen')});
+$('nEin').onclick=async()=>{$('seite').classList.remove('offen');await kette;const u=(await db.auth.getSession()).data.session?.user;
+ if(!u){$('dlg').innerHTML=`<h2>Einstellungen</h2><h3>Anmelden</h3><form id="l2" class="zeile"><input name="m" type="email" placeholder="E-Mail" required><input name="p" type="password" placeholder="Passwort" required><button class="an">Anmelden</button></form><button id="ezu">Schließen</button>`;
+  $('dlg').showModal();$('ezu').onclick=()=>$('dlg').close();
+  $('l2').onsubmit=async e=>{e.preventDefault();const f=e.target.elements;ok(await db.auth.signInWithPassword({email:f.m.value,password:f.p.value}));$('dlg').close();await start()};return}
+ const n=await hole(monat(),0),max=2000;
+ $('dlg').innerHTML=`<h2>Einstellungen</h2><h3>Konto</h3><p>Angemeldet als ${h(u.email)}</p><button id="aus">Abmelden</button>
+ <h3>Numista-Limit diesen Monat</h3><p><b>${n}</b> von ${max} verbraucht, ${Math.max(0,max-n)} übrig</p><progress value="${n}" max="${max}" style="width:100%"></progress><small>Von der App gezählt. Der verbindliche Stand steht in deinem Numista-Konto.</small><div class="zeile"><input id="stand" type="number" min="0" value="${n}" aria-label="Verbrauch korrigieren" style="width:120px"><button id="korr">Stand übernehmen</button></div>
+ <h3>Daten</h3><button id="ex2">Sammlung exportieren</button><p><button id="ezu" class="an">Schließen</button></p>`;
+ if(!$('dlg').open)$('dlg').showModal();
+ $('aus').onclick=async()=>{await db.auth.signOut();location.reload()};
+ $('korr').onclick=async()=>{await setze(monat(),Math.max(0,+$('stand').value||0));$('nEin').onclick()};
+ $('ex2').onclick=()=>$('exp').click();$('ezu').onclick=()=>$('dlg').close()};
 db.auth.getSession().then(r=>r.data.session&&start());
 </script></body></html>
