@@ -12,7 +12,7 @@ header,main{max-width:1100px;margin:auto;padding:14px}
 #gl button{display:flex;gap:10px;align-items:center}
 .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
 #fd{padding:0;height:min(640px,90vh)}#fd[open]{display:grid;grid-template-rows:1fr auto}.fk{display:grid;grid-template-columns:minmax(115px,200px) 1fr;min-height:0}.fk nav,.fk>div{overflow-y:auto}.fk nav{background:#0d0f12;border-right:1px solid var(--kante)}.fk nav button{display:block;width:100%;border:0;border-radius:0;background:none;text-align:left}.fk nav button.akt{background:var(--fach);color:var(--messing)}.fk>div{padding:14px}.fk label{display:flex;gap:10px;color:var(--text);padding:6px 0}.doppel{position:relative;height:28px;margin:18px 10px 0}.doppel:before,.doppel i{content:"";position:absolute;top:12px;height:4px;background:var(--kante)}.doppel:before{left:0;right:0}.doppel i{background:var(--messing);z-index:1}
-.doppel input{position:absolute;z-index:2;left:-10px;width:calc(100% + 20px);height:28px;margin:0;padding:0;border:0;background:none;pointer-events:none;appearance:none}
+.doppel input{position:absolute;z-index:2;left:-10px;width:calc(100% + 20px);max-width:none;height:28px;margin:0;padding:0;border:0;background:none;pointer-events:none;appearance:none}
 .doppel input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:var(--samt);border:3px solid var(--messing);pointer-events:auto;cursor:pointer}
 .doppel input::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--samt);border:3px solid var(--messing);pointer-events:auto}
 .skala{display:flex;justify-content:space-between;font-size:11px;color:var(--leise)}.minmax{display:flex;justify-content:space-between;gap:12px;margin-top:16px}.fk .minmax label{display:grid;gap:4px}.minmax input{width:100%;max-width:150px}.minmax label{min-width:0}#fd .fuss{margin:0;padding:10px;justify-content:space-between;border-top:1px solid var(--kante)}
@@ -32,7 +32,7 @@ aside.offen{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0009}
 #nav button{background:none;border:0;border-radius:10px;text-align:left;font-size:15px;padding:10px}
 #nav button:hover,#nav button.akt{background:var(--fach)}
 #menu{font-size:20px;padding:4px 12px}header h1{display:inline;margin-left:10px}
-@media(min-width:900px){aside{transform:none;visibility:visible;box-shadow:none!important}#menu{display:none}body.drin{padding-left:240px}body:not(.drin) aside{display:none}header h1{display:none}}
+@media(min-width:900px){aside{transform:none;visibility:visible;box-shadow:none!important}body.drin:not(.zu){padding-left:240px}body.zu aside{transform:translateX(-100%);visibility:hidden}body:not(.drin) aside{display:none}header h1{display:none}}
 </style></head><body>
 <aside id="seite"><h2>Numisma</h2><div id="nav" hidden>
 <small>Sammlung</small><button id="nS" class="akt">🪙 Meine Münzen</button><button id="n2">💶 2 € Münzen</button><button id="nW">🔖 Wunschliste</button><button id="nK">🎄 Adventskalender</button>
@@ -72,7 +72,7 @@ let kat='Land';
 function filterfenster(){
  let rechts=`<h2>${kat}</h2>`;
  if(BEREICH.includes(kat)){const w=alle.map(FK[kat]).filter(v=>v!=null).map(Number),lo=Math.floor(Math.min(...w)),hi=Math.ceil(Math.max(...w)),[a,b]=R[kat]||[lo,hi];
-  const fmt=v=>v.toLocaleString('de-DE')+(kat.startsWith('Sch')?' €':'');
+  const fmt=v=>v.toLocaleString('de-DE',{useGrouping:kat!='Jahr'})+(kat.startsWith('Sch')?' €':'');
   rechts+=w.length?`<div class="doppel"><i id="bal"></i>${[a,b].map((v,i)=>`<input type="range" data-r="${i}" aria-label="${i?'Maximum':'Minimum'}" min="${lo}" max="${hi}" step="any" value="${v}">`).join('')}</div>
   <div class="skala">${[0,1,2,3,4].map(i=>`<span>${fmt(kat=='Jahr'||kat=='Anzahl'?Math.round(lo+(hi-lo)*i/4):Math.round((lo+(hi-lo)*i/4)*10)/10)}</span>`).join('')}</div>
   <div class="minmax">${['Minimum','Maximum'].map((n,i)=>`<label>${n}<input type="number" data-n="${i}" step="any" value="${i?b:a}"></label>`).join('')}</div>`:'<p>Keine Angaben vorhanden.</p>'}
@@ -202,7 +202,8 @@ $('gl').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset
  try{localStorage.setItem('suchen',JSON.stringify([...new Set([$('g').value,...letzte()])].slice(0,5)))}catch{}
  $('gl').innerHTML='';detail(alle.find(x=>x.id==b.dataset.id))};
 $('n2').onclick=()=>{zwei=true;zeichne();zeig('S')};$('nW').onclick=wunsch;$('nK').onclick=kalender;$('nE').onclick=uebersicht;
-$('menu').onclick=e=>{e.stopPropagation();$('seite').classList.toggle('offen')};
+$('menu').onclick=e=>{e.stopPropagation();if(matchMedia('(min-width:900px)').matches){const zu=document.body.classList.toggle('zu');try{localStorage.setItem('leisteZu',zu?'1':'')}catch{}}else $('seite').classList.toggle('offen')};
+try{if(localStorage.getItem('leisteZu'))document.body.classList.add('zu')}catch{}
 $('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id!='exp')$('nav').querySelectorAll('button').forEach(b=>b.classList.toggle('akt',b==t));$('seite').classList.remove('offen')});
 document.addEventListener('click',e=>{if(!$('seite').contains(e.target))$('seite').classList.remove('offen')});
 db.auth.getSession().then(r=>r.data.session&&start());
