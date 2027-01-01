@@ -37,6 +37,7 @@ aside.offen{transform:none;visibility:visible;box-shadow:0 0 0 100vw #0009}
 aside.offen~header #menu{left:186px}header{padding-top:62px}@media(min-width:900px){header{padding-top:14px}body.zu aside h2{visibility:hidden}}
 aside{display:flex;flex-direction:column}#nav{flex:1}
 #seite{display:flex;flex-direction:column}#nEin{margin-top:auto;flex:none;background:none;border:0;border-top:1px solid var(--kante);border-radius:0;text-align:left;font-size:15px;padding:14px 10px}
+#kontext{position:fixed;z-index:9;background:var(--fach);border:1px solid var(--kante);border-radius:8px;padding:4px;box-shadow:0 8px 24px #000a}#kontext button{display:block;width:100%;border:0;background:none;text-align:left}#kontext button:hover{background:var(--kante)}.m,[data-j]{-webkit-touch-callout:none;user-select:none}
 </style></head><body>
 <aside id="seite"><h2>Numisma</h2><div id="nav" hidden>
 <small>Sammlung</small><button id="nS" class="akt">🪙 Meine Münzen</button><button id="n2">💶 2 € Münzen</button><button id="nW">🔖 Wunschliste</button><button id="nK">🎄 Adventskalender</button>
@@ -180,16 +181,21 @@ async function schmelz(d){const m=String(d.material).match(/silver[^)]*?\(?\.(\d
  return silber?eur(d.gewicht*m[1]/1000/31.1035*silber):''}
 const karte=(bild,titel,unten,attr)=>`<div class="m" ${attr}><img class="rund" src="${h(bild)}" alt=""><div>${h(titel)}</div>${unten}</div>`;
 async function wunsch(){zeig('W');const w=await hole('wunsch',[]);
- $('W').innerHTML='<h2>Wunschliste</h2><div class="grid">'+(w.map((x,i)=>karte(x.d.vorn,x.d.titel,`<small>${x.ziel?'Ziel '+eur(x.ziel):''} ${h(x.notiz)}</small><button data-in="${i}">In Sammlung verschieben</button> <button data-weg="${i}">Entfernen</button>`,'')).join('')||'<div class="m">Noch leer. Suche eine Münze bei Numista und wähle „Auf die Wunschliste“.</div>')+'</div>';
+ $('W').innerHTML='<h2>Wunschliste</h2><div class="grid">'+(w.map((x,i)=>karte(x.d.vorn,x.d.titel,`<small>${x.ziel?'Ziel '+eur(x.ziel):''} ${h(x.notiz)}</small><button data-in="${i}">In Sammlung verschieben</button> <button data-weg="${i}">Entfernen</button>`,`data-w="${i}"`)).join('')||'<div class="m">Noch leer. Suche eine Münze bei Numista und wähle „Auf die Wunschliste“.</div>')+'</div>';
+ $('W').oncontextmenu=e=>{const b=e.target.closest('[data-w]');if(!b)return;const i=+b.dataset.w;
+  kontext(e,[['Bearbeiten',async()=>{const z=prompt('Zielpreis in €:',w[i].ziel||'');if(z===null)return;const n=prompt('Notiz:',w[i].notiz||'');if(n===null)return;w[i].ziel=z.replace(',','.');w[i].notiz=n;await setze('wunsch',w);wunsch()}],['Löschen',async()=>{if(!confirm('Von der Wunschliste löschen?'))return;w.splice(i,1);await setze('wunsch',w);wunsch()}]])};
  $('W').onclick=async e=>{const{in:rein,weg}=e.target.dataset,i=rein??weg;if(i==null)return;e.target.disabled=true;
   if(rein!=null){ok(await db.from('stuecke').insert({data:w[i].d,erhaltung:'vf'}));await laden()}
   w.splice(i,1);await setze('wunsch',w);await wunsch()}}
 let jahr=new Date().getFullYear();
 async function kalender(){zeig('K');const k=await hole('kalender',{});k[jahr]??={};
  $('K').innerHTML='<div class="zeile">'+Object.keys(k).map(j=>`<button data-j="${j}" class="${j==jahr?'an':''}">${j}</button>`).join('')+'<button data-neu="1">+ Neues Jahr anlegen</button></div><div class="grid">'+Array.from({length:24},(_,i)=>{const x=alle.find(y=>y.id==k[jahr][i+1]);return`<div class="m" data-t="${i+1}"><h2>${i+1}</h2>${x?`<img class="rund" src="${h(x.data.vorn)}" alt=""><small>${h(x.data.titel)}</small>`:'<small>frei</small>'}</div>`}).join('')+'</div>';
+ $('K').oncontextmenu=e=>{const b=e.target.closest('[data-j],[data-t]');if(!b)return;const{j,t}=b.dataset;
+  if(j)kontext(e,[['Jahr ändern',async()=>{const n=+prompt('Neues Jahr:',j);if(n==j||!n)return;if(!(Number.isInteger(n)&&n>=1900&&n<=2100)||k[n])return alert('Ungültiges oder schon vorhandenes Jahr.');k[n]=k[j];delete k[j];jahr=n;await setze('kalender',k);kalender()}],['Jahr löschen',async()=>{if(!confirm('Ordner '+j+' löschen? Die Münzen bleiben in der Sammlung.'))return;delete k[j];jahr=new Date().getFullYear();await setze('kalender',k);kalender()}]]);
+  else kontext(e,[['Münze wählen',()=>b.click()],['Türchen leeren',async()=>{delete k[jahr][t];await setze('kalender',k);kalender()}]])};
  $('K').onclick=async e=>{const b=e.target.closest('[data-j],[data-neu],[data-t]');if(!b)return;const{j,neu,t}=b.dataset;
   if(j){jahr=+j;return kalender()}
-  if(neu){const n=+prompt('Welches Jahr?',jahr+1);if(n){jahr=n;k[n]??={};await setze('kalender',k);kalender()}return}
+  if(neu){const n=+prompt('Welches Jahr?',jahr+1);if(n&&!(Number.isInteger(n)&&n>=1900&&n<=2100))return alert('Bitte ein Jahr zwischen 1900 und 2100 eingeben.');if(n){jahr=n;k[n]??={};await setze('kalender',k);kalender()}return}
   $('dlg').innerHTML=`<h2>Türchen ${t}</h2><select id="wahl" style="width:100%"><option value="">Leer</option>${alle.map(x=>`<option value="${x.id}" ${k[jahr][t]==x.id?'selected':''}>${h(x.data.land)}: ${h(x.data.titel)} ${x.jahr||''}</option>`).join('')}</select><p><button id="tok" class="an">Speichern</button> <button id="tzu">Abbrechen</button></p>`;
   $('dlg').showModal();$('tzu').onclick=()=>$('dlg').close();
   $('tok').onclick=async()=>{k[jahr][t]=$('wahl').value;await setze('kalender',k);$('dlg').close();kalender()}}}
@@ -225,5 +231,11 @@ $('nEin').onclick=async()=>{$('seite').classList.remove('offen');await kette;con
  $('aus').onclick=async()=>{await db.auth.signOut();location.reload()};
  $('korr').onclick=async()=>{await setze(monat(),Math.max(0,+$('stand').value||0));$('nEin').onclick()};
  $('ex2').onclick=()=>$('exp').click();$('ezu').onclick=()=>$('dlg').close()};
+function kontext(e,punkte){e.preventDefault();$('kontext')?.remove();const m=document.createElement('div');m.id='kontext';
+ for(const[n,f]of punkte){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{m.remove();f()};m.append(b)}
+ document.body.append(m);m.style.left=Math.max(4,Math.min(e.clientX,innerWidth-m.offsetWidth-4))+'px';m.style.top=Math.max(4,Math.min(e.clientY,innerHeight-m.offsetHeight-4))+'px'}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#kontext'))$('kontext')?.remove()});addEventListener('scroll',()=>$('kontext')?.remove());addEventListener('keydown',e=>{if(e.key=='Escape')$('kontext')?.remove()});
+$('liste').oncontextmenu=e=>{const m=e.target.closest('[data-id]');if(!m)return;const x=alle.find(y=>y.id==m.dataset.id);
+ kontext(e,[['Bearbeiten',()=>detail(x)],[x.fav?'Favorit entfernen':'Als Favorit markieren',async()=>{ok(await db.from('stuecke').update({fav:!x.fav}).eq('id',x.id));await laden()}],['Löschen',async()=>{if(!confirm('Ein Stück „'+x.data.titel+'“ löschen?'))return;ok(await db.from('stuecke').delete().eq('id',x.id));if(x.fotos?.length&&!alle.some(y=>y.id!=x.id&&y.fotos?.some(f=>x.fotos.includes(f))))await db.storage.from('fotos').remove(x.fotos);await laden()}]])};
 db.auth.getSession().then(r=>r.data.session&&start());
 </script></body></html>
